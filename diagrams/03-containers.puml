@@ -1,0 +1,26 @@
+@startuml
+!pragma layout smetana
+!include <C4/C4_Container>
+title Система сопоставления находок РЖД\nКонтейнеры (C4 Containers)
+
+Person(passenger, "Пассажир")
+Person(agent, "Сотрудник бюро находок")
+System_Ext(items, "Журнал находок", "Карточки рейса и учёт выдачи у перевозчика")
+
+System_Boundary(search, "Система сопоставления находок") {
+  Container(app, "Сервис заявок", "FastAPI", "Форма пассажира, рабочее место сотрудника,\nвыбор ветки и учёт исхода")
+  Container(ml, "ML-сервис сопоставления", "FastAPI, Sentence Transformers, scikit-learn", "Оценивает пары «заявка — находка»")
+  ContainerDb(db, "База заявок", "PostgreSQL", "Заявки, снимки карточек, оценки,\nверсии модели и исходы проверки")
+  Container(training, "Задача обучения", "Python, scikit-learn", "По расписанию обучает модель\nи проверяет её качество")
+  ContainerDb(registry, "Реестр моделей", "MLflow", "Хранит версии и артефакты\nдопущенных к работе моделей")
+}
+
+Rel_D(passenger, app, "Подаёт заявку, уточняет приметы,\nчитает результат", "HTTPS")
+Rel_D(agent, app, "Проверяет карточки,\nвносит исход и выдачу", "HTTPS")
+Rel_D(app, ml, "Передаёт описания и вагоны,\nполучает оценки, ID и версию", "JSON/HTTPS")
+Rel_D(app, db, "Сохраняет заявку, карточки,\nоценки и метки", "SQL")
+Rel_R(app, items, "Запрашивает карточки рейса,\nрегистрирует выдачу", "HTTPS")
+Rel_D(ml, registry, "Загружает версию по имени champion", "MLflow API")
+Rel_U(training, db, "Читает размеченные пары\nи снимки карточек", "SQL")
+Rel_R(training, registry, "Публикует проверенную версию", "MLflow API")
+@enduml
